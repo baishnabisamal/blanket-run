@@ -7,12 +7,12 @@ const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
 export async function getCollectionPoints() {
   await delay();
-  return collectionPoints;
+  return collectionPoints.map((c) => ({ ...c }));
 }
 
 export async function getShelters() {
   await delay();
-  return shelters;
+  return shelters.map((s) => ({ ...s, needs: { ...s.needs } }));
 }
 
 export async function getPickups() {
@@ -29,5 +29,22 @@ export async function claimPickup(id, volunteerName) {
   }
   pickup.status = "claimed";
   pickup.claimedBy = volunteerName;
+  return { ok: true };
+}
+
+export async function simulateOtherClaim(id) {
+  await delay(100);
+  const pickup = pickupState.find((p) => p.id === id);
+  if (pickup && pickup.status === "open") {
+    pickup.status = "claimed";
+    pickup.claimedBy = "Ravi (another volunteer)";
+  }
+}
+
+export async function updateShelterNeeds(id, needs) {
+  await delay();
+  const shelter = shelters.find((s) => s.id === id);
+  if (!shelter) return { ok: false, reason: "not_found" };
+  shelter.needs = { ...needs };
   return { ok: true };
 }

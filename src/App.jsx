@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import "./App.css";
-import { getCollectionPoints, getShelters, getPickups, claimPickup } from "./api";
+import {
+  getCollectionPoints,
+  getShelters,
+  getPickups,
+  claimPickup,
+  simulateOtherClaim,
+  updateShelterNeeds,
+} from "./api";
 import CollectionPoints from "./components/CollectionPoints";
 import ShelterNeeds from "./components/ShelterNeeds";
 import Pickups from "./components/Pickups";
@@ -11,6 +18,7 @@ function App() {
   const [pickups, setPickups] = useState([]);
   const [volunteerName, setVolunteerName] = useState("");
   const [message, setMessage] = useState("");
+  const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(true);
 
   async function loadAll() {
@@ -30,6 +38,7 @@ function App() {
   }, []);
 
   async function handleClaim(id) {
+    setInfo("");
     if (!volunteerName.trim()) {
       setMessage("Please enter your name before claiming a pickup.");
       return;
@@ -44,6 +53,29 @@ function App() {
     } else {
       setMessage("");
     }
+    await loadAll();
+  }
+
+  async function handleSimulateConflict() {
+    const target = pickups.find((p) => p.status === "open");
+    if (!target) {
+      setInfo("No open pickups left to test with.");
+      return;
+    }
+    await simulateOtherClaim(target.id);
+    const from = points.find((p) => p.id === target.from)?.name || target.from;
+    const to = shelters.find((s) => s.id === target.to)?.name || target.to;
+    setMessage("");
+    setInfo(
+      `Another volunteer just claimed "${from} → ${to}" in the background. Your screen still shows it as open. Click Claim on it to see the conflict message.`
+    );
+  }
+
+  async function handleUpdateNeeds(id, needs) {
+    await updateShelterNeeds(id, needs);
+    const name = shelters.find((s) => s.id === id)?.name || id;
+    setMessage("");
+    setInfo(`${name} updated its request. Pickups and the summary have been refreshed.`);
     await loadAll();
   }
 
@@ -63,6 +95,13 @@ function App() {
       </div>
 
       {message && <div className="banner">{message}</div>}
+      {info && <div className="info">{info}</div>}
+
+      <div className="demo-box">
+        <button className="secondary" onClick={handleSimulateConflict}>
+          Demo: simulate another volunteer
+        </button>
+      </div>
 
       {loading ? (
         <p>Loading...</p>
@@ -75,7 +114,11 @@ function App() {
             onClaim={handleClaim}
           />
           <CollectionPoints points={points} />
-          <ShelterNeeds shelters={shelters} />
+          <ShelterNeeds
+            shelters={shelters}
+            pickups={pickups}
+            onUpdate={handleUpdateNeeds}
+          />
         </>
       )}
     </div>
