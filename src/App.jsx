@@ -20,17 +20,26 @@ function App() {
   const [message, setMessage] = useState("");
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [claimingId, setClaimingId] = useState(null);
 
   async function loadAll() {
-    const [cp, sh, pk] = await Promise.all([
-      getCollectionPoints(),
-      getShelters(),
-      getPickups(),
-    ]);
-    setPoints(cp);
-    setShelters(sh);
-    setPickups(pk);
-    setLoading(false);
+    try {
+      const [cp, sh, pk] = await Promise.all([
+        getCollectionPoints(),
+        getShelters(),
+        getPickups(),
+      ]);
+      setPoints(cp);
+      setShelters(sh);
+      setPickups(pk);
+      setLoadError("");
+    } catch (err) {
+      console.error(err);
+      setLoadError("Could not load data. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -43,15 +52,23 @@ function App() {
       setMessage("Please enter your name before claiming a pickup.");
       return;
     }
-    const result = await claimPickup(id, volunteerName.trim());
-    if (!result.ok) {
-      if (result.reason === "already_claimed") {
-        setMessage(`Someone else just claimed this bundle (${result.claimedBy}).`);
+    setClaimingId(id);
+    try {
+      const result = await claimPickup(id, volunteerName.trim());
+      if (!result.ok) {
+        if (result.reason === "already_claimed") {
+          setMessage(`Someone else just claimed this bundle (${result.claimedBy}).`);
+        } else {
+          setMessage("Something went wrong. Please try again.");
+        }
       } else {
-        setMessage("Something went wrong. Please try again.");
+        setMessage("");
       }
-    } else {
-      setMessage("");
+    } catch (err) {
+      console.error(err);
+      setMessage("Network problem. Your claim was not saved. Please try again.");
+    } finally {
+      setClaimingId(null);
     }
     await loadAll();
   }
@@ -62,7 +79,13 @@ function App() {
       setInfo("No open pickups left to test with.");
       return;
     }
-    await simulateOtherClaim(target.id);
+    try {
+      await simulateOtherClaim(target.id);
+    } catch (err) {
+      console.error(err);
+      setMessage("Could not run the demo. Please try again.");
+      return;
+    }
     const from = points.find((p) => p.id === target.from)?.name || target.from;
     const to = shelters.find((s) => s.id === target.to)?.name || target.to;
     setMessage("");
@@ -72,7 +95,19 @@ function App() {
   }
 
   async function handleUpdateNeeds(id, needs) {
-    await updateShelterNeeds(id, needs);
+    try {
+      const result = await updateShelterNeeds(id, needs);
+      if (result && result.ok === false) {
+        setInfo("");
+        setMessage("Could not update the request. Please try again.");
+        return;
+      }
+    } catch (err) {
+      console.error(err);
+      setInfo("");
+      setMessage("Network problem. The request was not updated.");
+      return;
+    }
     const name = shelters.find((s) => s.id === id)?.name || id;
     setMessage("");
     setInfo(`${name} updated its request. Pickups and the summary have been refreshed.`);
@@ -105,6 +140,11 @@ function App() {
 
       {loading ? (
         <p>Loading...</p>
+      ) : loadError ? (
+        <div className="banner">
+          {loadError}{" "}
+          <button onClick={loadAll}>Retry</button>
+        </div>
       ) : (
         <>
           <Pickups
@@ -112,6 +152,7 @@ function App() {
             points={points}
             shelters={shelters}
             onClaim={handleClaim}
+            claimingId={claimingId}
           />
           <CollectionPoints points={points} />
           <ShelterNeeds

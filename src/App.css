@@ -17,3 +17,6 @@ button.secondary:hover { background: #eff6ff; }
 .still { color: #b45309; font-weight: 600; }
 .edit-box label { display: block; margin: 6px 0; }
 .edit-box input { width: 70px; margin-left: 8px; padding: 6px; border-radius: 6px; border: 1px solid #ccc; }
+
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+.empty { color: #6b7280; font-style: italic; }
