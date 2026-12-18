@@ -54,7 +54,8 @@ function App() {
     }
     setClaimingId(id);
     try {
-      const result = await claimPickup(id, volunteerName.trim());
+      const pickup = pickups.find((p) => p.id === id);
+      const result = await claimPickup(id, volunteerName.trim(), pickup?.version);
       if (!result.ok) {
         if (result.reason === "already_claimed") {
           setMessage(`Someone else just claimed this bundle (${result.claimedBy}).`);
@@ -80,7 +81,7 @@ function App() {
       return;
     }
     try {
-      await simulateOtherClaim(target.id);
+      await simulateOtherClaim(target.id, target.version);
     } catch (err) {
       console.error(err);
       setMessage("Could not run the demo. Please try again.");
@@ -95,8 +96,9 @@ function App() {
   }
 
   async function handleUpdateNeeds(id, needs) {
+    let result;
     try {
-      const result = await updateShelterNeeds(id, needs);
+      result = await updateShelterNeeds(id, needs);
       if (result && result.ok === false) {
         setInfo("");
         setMessage("Could not update the request. Please try again.");
@@ -109,8 +111,13 @@ function App() {
       return;
     }
     const name = shelters.find((s) => s.id === id)?.name || id;
+    const n = result?.flagged?.length || 0;
     setMessage("");
-    setInfo(`${name} updated its request. Pickups and the summary have been refreshed.`);
+    setInfo(
+      n > 0
+        ? `${name} changed its request. ${n} claimed pickup(s) were flagged for review.`
+        : `${name} updated its request.`
+    );
     await loadAll();
   }
 

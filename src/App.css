@@ -20,3 +20,5 @@ button.secondary:hover { background: #eff6ff; }
 
 button:disabled { opacity: 0.6; cursor: not-allowed; }
 .empty { color: #6b7280; font-style: italic; }
+
+.review { background: #fef3c7; color: #92400e; padding: 8px 10px; border-radius: 6px; font-weight: 600; }

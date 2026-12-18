@@ -17,13 +17,18 @@ function Pickups({ pickups, points, shelters, onClaim, claimingId }) {
               <p>
                 {p.items.blankets} blankets, {p.items.jackets} jackets
               </p>
-              {p.status === "open" ? (
+                            {p.status === "open" ? (
                 <button
+                  className="secondary"
                   onClick={() => onClaim(p.id)}
                   disabled={claimingId !== null}
                 >
                   {claimingId === p.id ? "Claiming..." : "Claim"}
                 </button>
+              ) : p.status === "needs_review" ? (
+                <p className="review">
+                  Needs review: the shelter changed its request. Claimed by {p.claimedBy}
+                </p>
               ) : (
                 <p className="claimed">Claimed by {p.claimedBy}</p>
               )}
