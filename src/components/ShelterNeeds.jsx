@@ -21,7 +21,7 @@ function ShelterNeeds({ shelters, pickups, onUpdate }) {
 
   function covered(shelterId) {
     const claimed = pickups.filter(
-      (p) => p.to === shelterId && p.status !== "open"
+      (p) => p.to === shelterId && (p.status === "claimed" || p.status === "needs_review")
     );
     return {
       blankets: claimed.reduce((sum, p) => sum + (p.items.blankets || 0), 0),

@@ -73,13 +73,13 @@ export async function getCollectionPoints() {
 export async function getShelters() {
   const { status, data } = await request("/shelters");
   if (status !== 200) throw new Error("shelters failed");
-  return asList(data).map(normalizeShelter);
+  return asList(data).map(normalizeShelter).filter((s) => s.name);
 }
 
 export async function getPickups() {
-  const { status, data } = await request("/pickups/open");
+  const { status, data } = await request("/pickups");
   if (status !== 200) throw new Error("pickups failed");
-  return asList(data).map(normalizePickup);
+  return asList(data).map(normalizePickup).filter((p) => p.from && p.to);
 }
 
 export async function claimPickup(id, volunteerName, version) {
